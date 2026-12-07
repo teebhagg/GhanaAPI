@@ -12,6 +12,7 @@ import {
   SUPPORTED_CURRENCIES,
 } from './dto/historical-query.dto';
 import { HistoricalRateDto } from './dto/historical-rate.dto';
+import { AllRatesTodayProvider } from './providers/allratestoday.provider';
 import { BankOfGhanaProvider } from './providers/bank-of-ghana.provider';
 import { ExchangeRateApiProvider } from './providers/exchangerateapi.provider';
 import { FixerProvider } from './providers/fixer.provider';
@@ -45,6 +46,7 @@ export class ExchangeRatesService {
     private readonly exchangeRateApi: ExchangeRateApiProvider,
     private readonly fixer: FixerProvider,
     private readonly bog: BankOfGhanaProvider,
+    private readonly bogTable: AllRatesTodayProvider,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
     private readonly prisma: PrismaService,
   ) {}
@@ -66,6 +68,7 @@ export class ExchangeRatesService {
 
     const providers = [
       () => this.bog.fetchRates(this.base, list, options),
+      () => this.bogTable.fetchRates(this.base, list, options),
       () => this.exchangeRateApi.fetchRates(this.base, list),
       () => this.fixer.fetchRates(this.base, list),
     ];
@@ -257,6 +260,7 @@ export class ExchangeRatesService {
 
     const providers = [
       () => this.bog.convertCurrency(body),
+      () => this.bogTable.convertCurrency(body),
       () => this.exchangeRateApi.convertCurrency(body),
       () => this.fixer.convertCurrency(body),
     ];

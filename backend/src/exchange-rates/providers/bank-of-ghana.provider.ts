@@ -113,7 +113,7 @@ export class BankOfGhanaProvider implements RateProvider {
     return { rates, parsedRows, detectedDate };
   }
 
-  private async loadRates(
+  protected async loadRates(
     refresh = false,
   ): Promise<Map<string, { buy: number; sell: number }>> {
     const now = Date.now();

@@ -315,6 +315,58 @@ describe('ExchangeRatesService', () => {
       expect(mockFixerProvider.fetchRates).not.toHaveBeenCalled();
     });
 
+    describe('when the BoG table copy lacks a requested currency', () => {
+      const row = (targetCurrency: string, provider: string) => ({
+        baseCurrency: 'GHS',
+        targetCurrency,
+        rate: 1,
+        provider,
+        timestamp: new Date(),
+      });
+
+      beforeEach(() => {
+        mockCacheManager.get.mockResolvedValue(null);
+        mockBogProvider.fetchRates.mockRejectedValue(new Error('down'));
+      });
+
+      it('asks the next provider for it', async () => {
+        const usd = row('USD', 'allratestoday');
+        const ngn = row('NGN', 'exchangerateapi');
+        mockBogTableProvider.fetchRates.mockResolvedValue([usd]);
+        mockExchangeRateApiProvider.fetchRates.mockResolvedValue([ngn]);
+
+        expect(await service.getCurrentRates(['USD', 'NGN'])).toEqual([
+          usd,
+          ngn,
+        ]);
+        expect(mockExchangeRateApiProvider.fetchRates).toHaveBeenCalledWith(
+          'GHS',
+          ['NGN'],
+        );
+        expect(mockCacheManager.set).toHaveBeenCalled();
+      });
+
+      it('moves on when the table has none of them', async () => {
+        const ngn = row('NGN', 'exchangerateapi');
+        mockBogTableProvider.fetchRates.mockResolvedValue([]);
+        mockExchangeRateApiProvider.fetchRates.mockResolvedValue([ngn]);
+
+        expect(await service.getCurrentRates(['NGN'])).toEqual([ngn]);
+      });
+
+      it('does not cache an incomplete result', async () => {
+        const usd = row('USD', 'allratestoday');
+        mockBogTableProvider.fetchRates.mockResolvedValue([usd]);
+        mockExchangeRateApiProvider.fetchRates.mockRejectedValue(
+          new Error('down'),
+        );
+        mockFixerProvider.fetchRates.mockRejectedValue(new Error('no key'));
+
+        expect(await service.getCurrentRates(['USD', 'NGN'])).toEqual([usd]);
+        expect(mockCacheManager.set).not.toHaveBeenCalled();
+      });
+    });
+
     it('should fallback to ExchangeRateAPI when Bank of Ghana fails', async () => {
       const mockRates = [
         {

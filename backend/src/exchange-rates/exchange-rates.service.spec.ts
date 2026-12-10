@@ -9,6 +9,7 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../common/database/prisma.service';
 import { ExchangeRatesService } from './exchange-rates.service';
+import { AllRatesTodayProvider } from './providers/allratestoday.provider';
 import { BankOfGhanaProvider } from './providers/bank-of-ghana.provider';
 import { ExchangeRateApiProvider } from './providers/exchangerateapi.provider';
 import { FixerProvider } from './providers/fixer.provider';
@@ -17,6 +18,7 @@ describe('ExchangeRatesService', () => {
   let service: ExchangeRatesService;
   let mockCacheManager: jest.Mocked<any>;
   let mockBogProvider: jest.Mocked<BankOfGhanaProvider>;
+  let mockBogTableProvider: jest.Mocked<AllRatesTodayProvider>;
   let mockExchangeRateApiProvider: jest.Mocked<ExchangeRateApiProvider>;
   let mockFixerProvider: jest.Mocked<FixerProvider>;
   let mockPrismaService: jest.Mocked<PrismaService>;
@@ -30,6 +32,16 @@ describe('ExchangeRatesService', () => {
     mockBogProvider = {
       fetchRates: jest.fn(),
       convertCurrency: jest.fn(),
+    } as any;
+
+    // Off by default: throws like a provider whose key is missing
+    mockBogTableProvider = {
+      fetchRates: jest
+        .fn()
+        .mockRejectedValue(new Error('BOG_TABLE_FALLBACK not enabled')),
+      convertCurrency: jest
+        .fn()
+        .mockRejectedValue(new Error('BOG_TABLE_FALLBACK not enabled')),
     } as any;
 
     mockExchangeRateApiProvider = {
@@ -67,6 +79,10 @@ describe('ExchangeRatesService', () => {
         {
           provide: BankOfGhanaProvider,
           useValue: mockBogProvider,
+        },
+        {
+          provide: AllRatesTodayProvider,
+          useValue: mockBogTableProvider,
         },
         {
           provide: ExchangeRateApiProvider,
@@ -273,6 +289,82 @@ describe('ExchangeRatesService', () => {
         refresh: true,
       });
       expect(mockCacheManager.set).toHaveBeenCalled();
+    });
+
+    it('should use the BoG table copy before the keyed providers when enabled', async () => {
+      const mockRates = [
+        {
+          baseCurrency: 'GHS',
+          targetCurrency: 'USD',
+          rate: 0.0846,
+          provider: 'allratestoday',
+          timestamp: new Date(),
+        },
+      ];
+
+      mockCacheManager.get.mockResolvedValue(null);
+      mockBogProvider.fetchRates.mockRejectedValue(
+        new Error('unable to verify the first certificate'),
+      );
+      mockBogTableProvider.fetchRates.mockResolvedValue(mockRates);
+
+      const result = await service.getCurrentRates(['USD']);
+
+      expect(result).toEqual(mockRates);
+      expect(mockExchangeRateApiProvider.fetchRates).not.toHaveBeenCalled();
+      expect(mockFixerProvider.fetchRates).not.toHaveBeenCalled();
+    });
+
+    describe('when the BoG table copy lacks a requested currency', () => {
+      const row = (targetCurrency: string, provider: string) => ({
+        baseCurrency: 'GHS',
+        targetCurrency,
+        rate: 1,
+        provider,
+        timestamp: new Date(),
+      });
+
+      beforeEach(() => {
+        mockCacheManager.get.mockResolvedValue(null);
+        mockBogProvider.fetchRates.mockRejectedValue(new Error('down'));
+      });
+
+      it('asks the next provider for it', async () => {
+        const usd = row('USD', 'allratestoday');
+        const ngn = row('NGN', 'exchangerateapi');
+        mockBogTableProvider.fetchRates.mockResolvedValue([usd]);
+        mockExchangeRateApiProvider.fetchRates.mockResolvedValue([ngn]);
+
+        expect(await service.getCurrentRates(['USD', 'NGN'])).toEqual([
+          usd,
+          ngn,
+        ]);
+        expect(mockExchangeRateApiProvider.fetchRates).toHaveBeenCalledWith(
+          'GHS',
+          ['NGN'],
+        );
+        expect(mockCacheManager.set).toHaveBeenCalled();
+      });
+
+      it('moves on when the table has none of them', async () => {
+        const ngn = row('NGN', 'exchangerateapi');
+        mockBogTableProvider.fetchRates.mockResolvedValue([]);
+        mockExchangeRateApiProvider.fetchRates.mockResolvedValue([ngn]);
+
+        expect(await service.getCurrentRates(['NGN'])).toEqual([ngn]);
+      });
+
+      it('does not cache an incomplete result', async () => {
+        const usd = row('USD', 'allratestoday');
+        mockBogTableProvider.fetchRates.mockResolvedValue([usd]);
+        mockExchangeRateApiProvider.fetchRates.mockRejectedValue(
+          new Error('down'),
+        );
+        mockFixerProvider.fetchRates.mockRejectedValue(new Error('no key'));
+
+        expect(await service.getCurrentRates(['USD', 'NGN'])).toEqual([usd]);
+        expect(mockCacheManager.set).not.toHaveBeenCalled();
+      });
     });
 
     it('should fallback to ExchangeRateAPI when Bank of Ghana fails', async () => {

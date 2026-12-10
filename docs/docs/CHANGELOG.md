@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Optional second source for Bank of Ghana rates**: with `BOG_TABLE_FALLBACK=allratestoday`, `/exchange-rates/current` and `/exchange-rates/convert` read the same official Bank of Ghana buying and selling rates as JSON from https://allratestoday.com/api/open/central-bank/bog when the bank's page cannot be fetched (for example the certificate-chain error in #36), before trying the keyed ExchangeRate-API and Fixer providers. It is off by default and makes no request unless set. The copy has no NGN row, so NGN still needs the bank's page or a keyed provider. Rows are saved with provider `allratestoday`.
+
 - **Why a service is failing, and which build is running (`/status`)**: each data service that is degraded or unhealthy now reports a `lastFailure` with a short, safe reason (for example `HTTP 502 from overpass-api.de` or `timeout after 10000ms contacting dev.kwayisi.org`), the time, and which dataset or city failed. The response also has a `build` block with the version, short commit, instance id, start time and uptime. Existing fields are unchanged.
 
 ### Fixed

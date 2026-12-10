@@ -12,6 +12,7 @@ import {
   SUPPORTED_CURRENCIES,
 } from './dto/historical-query.dto';
 import { HistoricalRateDto } from './dto/historical-rate.dto';
+import { AllRatesTodayProvider } from './providers/allratestoday.provider';
 import { BankOfGhanaProvider } from './providers/bank-of-ghana.provider';
 import { ExchangeRateApiProvider } from './providers/exchangerateapi.provider';
 import { FixerProvider } from './providers/fixer.provider';
@@ -45,6 +46,7 @@ export class ExchangeRatesService {
     private readonly exchangeRateApi: ExchangeRateApiProvider,
     private readonly fixer: FixerProvider,
     private readonly bog: BankOfGhanaProvider,
+    private readonly bogTable: AllRatesTodayProvider,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
     private readonly prisma: PrismaService,
   ) {}
@@ -66,6 +68,7 @@ export class ExchangeRatesService {
 
     const providers = [
       () => this.bog.fetchRates(this.base, list, options),
+      () => this.fetchTableRates(list, options),
       () => this.exchangeRateApi.fetchRates(this.base, list),
       () => this.fixer.fetchRates(this.base, list),
     ];
@@ -84,9 +87,41 @@ export class ExchangeRatesService {
 
     await this.persistRates(rates);
 
-    // Only cache when successful
-    await this.cache.set(cacheKey, rates, CACHE_TTL_MS);
+    // Only cache when successful and nothing requested is missing
+    if (this.missingFrom(list, rates).length === 0) {
+      await this.cache.set(cacheKey, rates, CACHE_TTL_MS);
+    }
     return rates;
+  }
+
+  private missingFrom(
+    list: string[],
+    rates: Array<{ targetCurrency: string }>,
+  ): string[] {
+    const have = new Set(rates.map((rate) => rate.targetCurrency));
+    return list.filter((code) => !have.has(code));
+  }
+
+  /**
+   * The BoG table copy has no NGN row, so currencies it lacks are asked from
+   * the next providers. Throws when it has none of the requested currencies.
+   */
+  private async fetchTableRates(
+    list: string[],
+    options: { refresh?: boolean },
+  ): Promise<RateData[]> {
+    const rates = await this.bogTable.fetchRates(this.base, list, options);
+    if (rates.length === 0) {
+      throw new Error(`BoG table has no rate for ${list.join(', ')}`);
+    }
+    const missing = this.missingFrom(list, rates);
+    if (missing.length === 0) return rates;
+
+    const rest = await this.getDataWithFallback([
+      () => this.exchangeRateApi.fetchRates(this.base, missing),
+      () => this.fixer.fetchRates(this.base, missing),
+    ]);
+    return [...rates, ...(rest.data as RateData[])];
   }
 
   async getHistoricalRates(
@@ -257,6 +292,7 @@ export class ExchangeRatesService {
 
     const providers = [
       () => this.bog.convertCurrency(body),
+      () => this.bogTable.convertCurrency(body),
       () => this.exchangeRateApi.convertCurrency(body),
       () => this.fixer.convertCurrency(body),
     ];

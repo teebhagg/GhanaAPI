@@ -20,7 +20,10 @@ describe('CurriculumService', () => {
 
   it('exposes the levels, metadata, and source provenance in the dataset', () => {
     expect(service.getSummary().data.title).toContain('Ghana Science');
-    expect(service.getSummary().data.sources).toHaveLength(2);
+    expect(service.getSummary().data.sources).toHaveLength(3);
+    expect(service.getSummary().data.sources[1]).toEqual(
+      expect.objectContaining({ status: 'draft', levels: ['Basic 10'] }),
+    );
     expect(service.getLevels().data).toEqual([
       'Basic 7',
       'Basic 8',

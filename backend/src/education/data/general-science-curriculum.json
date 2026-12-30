@@ -1,29 +1,43 @@
 {
-  "title": "Ghana Science Curriculum (Basic 7-10 and SHS 1-3)",
+  "title": "Ghana Science Curriculum (Basic 7–10 and SHS 1–3)",
   "country": "Ghana",
-  "publisher": "Ghana Education Service (GES) and National Council for Curriculum and Assessment (NaCCA), Ministry of Education",
-  "publication_date": "Basic 7-10 and SHS 1-3 source curricula",
+  "publisher": "National Council for Curriculum and Assessment (NaCCA), Ministry of Education",
+  "publication_date": "Multiple source editions",
   "sources": [
     {
-      "title": "Science Common Core Programme Curriculum (Basic 7-10)",
-      "publisher": "Ghana Education Service / NaCCA",
-      "publication_date": "February 2020",
+      "title": "Science Common Core Programme Curriculum",
+      "publisher": "National Council for Curriculum and Assessment (NaCCA), Ministry of Education",
+      "publication_date": "2020",
+      "status": "published",
       "levels": [
         "Basic 7",
         "Basic 8",
-        "Basic 9",
-        "Basic 10"
-      ]
+        "Basic 9"
+      ],
+      "source_pdf": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
     },
     {
-      "title": "General Science Curriculum for Secondary Education (SHS 1-3)",
+      "title": "Science Common Core Programme Curriculum (Basic 10 draft)",
+      "publisher": "National Council for Curriculum and Assessment (NaCCA), Ministry of Education",
+      "publication_date": "February 2020",
+      "status": "draft",
+      "levels": [
+        "Basic 10"
+      ],
+      "source_pdf": "https://unihubgh.com/TLMs/Syllabus/SCIENCE-CCP-CURRICULUM-B7-B10_6881fcf89e83f.pdf",
+      "host": "UniHub Ghana"
+    },
+    {
+      "title": "General Science Curriculum for Secondary Education",
       "publisher": "National Council for Curriculum and Assessment (NaCCA), Ministry of Education",
       "publication_date": "September 2023",
+      "status": "published",
       "levels": [
         "SHS 1",
         "SHS 2",
         "SHS 3"
-      ]
+      ],
+      "source_pdf": "https://nacca.gov.gh/wp-content/uploads/2025/04/GENERAL-SCIENCE-Curriculum.pdf"
     }
   ],
   "schema": {

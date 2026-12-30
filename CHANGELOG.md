@@ -5,6 +5,18 @@ All notable changes to the Ghana API documentation and implementation will be do
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added curriculum query validation, compact paginated content-standard responses, and lookup by stable content-standard ID.
+- Added curriculum API coverage for all seven advertised levels and documented NaCCA source provenance, including the Basic 10 draft status.
+
+### Fixed
+
+- Prevented null substrand names from causing curriculum filter errors.
+- Corrected the curriculum status monitor to check a real content-standard lookup route.
+
 <details>
 <summary><strong>🗺️ [0.5.5] - 2026-01-XX</strong> - Enhanced Address Service with OpenRouteService Integration</summary>
 

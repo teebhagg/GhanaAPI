@@ -1,5 +1,7 @@
 # Education API
 
+Curriculum content standards and their source metadata are documented in the [Curriculum API](./curriculum.md). The curriculum endpoint includes Basic 7–10 and SHS 1–3, with Basic 10 identified as draft-source content.
+
 The Education API provides comprehensive information about educational institutions across Ghana, including universities, colleges, senior high schools (SHS), junior high schools (JHS), and technical/vocational schools.
 
 ## Overview

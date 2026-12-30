@@ -90,8 +90,8 @@ export const GHANA_API_ENDPOINTS: Array<Endpoint> = [
   },
   {
     name: 'Curriculum Standards',
-    description: 'Get a General Science content standard by source ID.',
-    endpoint: `${BASE_URL}/education/curriculum/content-standards?year=SHS%201`,
+    description: 'Get a General Science content standard by its source ID.',
+    endpoint: `${BASE_URL}/education/curriculum/content-standards/1.1.1.CS.1`,
   },
   {
     name: 'School Search',
